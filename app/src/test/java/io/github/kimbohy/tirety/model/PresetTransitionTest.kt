@@ -8,8 +8,8 @@ import java.io.File
 class PresetTransitionTest {
 
     private val layout = LayoutCodec.decode(File("src/main/res/raw/organ_layout.json").readText())
-    private val zeros = layout.controls.associate { it.id to 0 }
-    private val full = layout.controls.associate { it.id to 127 }
+    private val zeros = layout.presetControls.associate { it.id to 0 }
+    private val full = layout.presetControls.associate { it.id to 127 }
 
     @Test
     fun at_t0_the_values_are_the_starting_ones() {
@@ -47,8 +47,8 @@ class PresetTransitionTest {
 
     @Test
     fun a_switch_flips_at_mid_course() {
-        assertEquals(0, PresetTransition.valuesAt(layout, zeros, full, 0.49f).getValue("leslie"))
-        assertEquals(127, PresetTransition.valuesAt(layout, zeros, full, 0.5f).getValue("leslie"))
+        assertEquals(0, PresetTransition.valuesAt(layout, zeros, full, 0.49f).getValue("percussion"))
+        assertEquals(127, PresetTransition.valuesAt(layout, zeros, full, 0.5f).getValue("percussion"))
     }
 
     @Test
@@ -67,13 +67,17 @@ class PresetTransitionTest {
     }
 
     @Test
-    fun every_control_is_always_present() {
-        assertEquals(layout.controls.size, PresetTransition.valuesAt(layout, emptyMap(), emptyMap(), 0.3f).size)
+    fun a_transition_never_writes_leslie_even_if_given_an_old_target() {
+        for (t in listOf(0f, .3f, .5f, 1f)) {
+            val frame = PresetTransition.valuesAt(layout, zeros, full + ("leslie" to 127), t)
+            assertEquals(zeros.keys, frame.keys)
+            assertTrue("leslie" !in frame)
+        }
     }
 
     @Test
     fun an_identical_start_and_target_gives_a_constant() {
-        val steady = layout.controls.associate { it.id to 55 }
+        val steady = layout.presetControls.associate { it.id to 55 }
         (0..10).forEach { assertEquals(steady, PresetTransition.valuesAt(layout, steady, steady, it / 10f)) }
     }
 }

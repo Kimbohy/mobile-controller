@@ -65,4 +65,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Tirety-windows-x64
-          path: build/distributions/Tirety.exe
+          path: build/distributions/Tirety-MIDI-Bridge-Windows-x64.exe

@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scanner_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+    <include layout="@layout/scanner_panel" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="2" />
+    <com.journeyapps.barcodescanner.DecoratedBarcodeView
+        android:id="@+id/scanner_camera" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="3"
+        app:zxing_scanner_layout="@layout/scanner_preview"
+        app:zxing_framing_rect_width="212dp" app:zxing_framing_rect_height="212dp" />
+</LinearLayout>

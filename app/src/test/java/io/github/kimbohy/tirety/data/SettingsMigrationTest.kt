@@ -39,7 +39,7 @@ class SettingsMigrationTest {
         val s = store().load()
         assertEquals(7, s.midiChannel)
         assertTrue(s.onboardingDone)
-        assertEquals(2, s.version)
+        assertEquals(Settings.CURRENT_VERSION, s.version)
         assertTrue(s.ccOverrides.isEmpty())
         assertNull(s.invertDrawbars)
     }
@@ -51,7 +51,7 @@ class SettingsMigrationTest {
     }
 
     @Test
-    fun a_version_2_file_is_left_untouched() {
+    fun version_2_mapping_preferences_survive_the_upgrade() {
         file.writeText(
             """{ "version": 2, "midiChannel": 4, "mappingProfileId": "setbfree",
                  "ccOverrides": { "db16": 90 }, "invertDrawbars": false }""",
@@ -63,13 +63,31 @@ class SettingsMigrationTest {
     }
 
     @Test
-    fun after_migration_a_save_writes_version_2_and_it_stays_stable() {
+    fun after_migration_a_save_writes_the_current_version_and_it_stays_stable() {
         file.writeText("""{ "version": 1, "midiChannel": 7 }""")
         val s = store()
         s.save(s.load())
         val reloaded = store().load()
-        assertEquals(2, reloaded.version)
+        assertEquals(Settings.CURRENT_VERSION, reloaded.version)
         assertEquals(LEGACY_PROFILE_ID, reloaded.mappingProfileId)
+    }
+
+    @Test
+    fun old_written_defaults_enable_smoothing_once_and_a_later_opt_out_persists() {
+        file.writeText("""{ "version": 2, "smoothTransition": false, "transitionMillis": 500 }""")
+        val settings = store().load()
+        assertTrue(settings.smoothTransition)
+        assertEquals(500, settings.transitionMillis)
+        store().save(settings.copy(smoothTransition = false))
+        assertEquals(false, store().load().smoothTransition)
+    }
+
+    @Test
+    fun upgrading_preserves_a_custom_duration_and_its_enabled_state() {
+        file.writeText("""{ "version": 2, "smoothTransition": false, "transitionMillis": 250 }""")
+        val settings = store().load()
+        assertEquals(false, settings.smoothTransition)
+        assertEquals(250, settings.transitionMillis)
     }
 
     @Test

@@ -23,7 +23,7 @@ Other profiles and per-control CC numbers are in Settings → MIDI mapping._
 | Leslie lent / rapide (slow / fast)     | 1 : 0 / 127                      | 1 : 0 / 127       | 91 : 64 / 127 ² | 29 : 0 / 127          |
 | Vibrato / Chorus                       | 40 ¹                             | 31                | 92              | 30                    |
 | Percussion                             | 36                               | 66                | 80 : 0 / 32 ²   | 31                    |
-| Volume (expression)                    | 11                               | 11                | 11              | 11                    |
+| Expression                             | 11                               | 11                | 11              | 11                    |
 | Tirettes inversées / Inverted drawbars | non                              | non               | **oui**         | non                   |
 
 Valeurs d'un switch : 0 (désactivé ou lent) et 127 (activé ou rapide), sauf mention contraire.

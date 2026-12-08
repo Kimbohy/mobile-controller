@@ -26,7 +26,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Tirety">
         <activity
-            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:name="com.journeyapps.barcodescanner.CaptureActivity" tools:node="remove" />
+        <activity
+            android:name=".ui.BridgeScannerActivity"
+            android:screenOrientation="sensorLandscape"
             android:exported="false" />
         <activity
             android:name=".MainActivity"

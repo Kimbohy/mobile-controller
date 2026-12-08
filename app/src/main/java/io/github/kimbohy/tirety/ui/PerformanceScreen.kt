@@ -102,7 +102,7 @@ fun PerformanceScreen(
             DrawbarsBlock(drawbars, values, locked, onValueChange, onControlTouch)
             if (!switchesOnLeft) SwitchesBlock(switches, values, locked, onToggle)
 
-            // Volume : toujours à droite
+            // Expression : toujours à droite
             faders.forEach { spec ->
                 Fader(
                     label = spec.label,
@@ -112,7 +112,7 @@ fun PerformanceScreen(
                     onValueChange = { onValueChange(spec.id, it) },
                     testTag = "fader_${spec.id}",
                     enabled = !locked,
-                    modifier = Modifier.width(72.dp).fillMaxHeight(),
+                    modifier = Modifier.width(84.dp).fillMaxHeight(),
                 )
             }
         }

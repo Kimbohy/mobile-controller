@@ -21,6 +21,7 @@ data class ControlSpec(
     val states: List<String>? = null,
     /** Tirette/fader : valeur 0..127. Switch : index d'état (0 ou 1). */
     val default: Int = 0,
+    val includeInPreset: Boolean = true,
 ) {
     /** Valeur MIDI initiale (0..127). Un switch vaut 0 ou 127 (cahier §9). */
     fun defaultValue(): Int = when (type) {
@@ -36,6 +37,9 @@ data class Layout(
     val midiChannel: Int = 1,
     val controls: List<ControlSpec>,
 ) {
+    @kotlinx.serialization.Transient
+    val presetControls = controls.filter { it.includeInPreset }
+
     companion object {
         const val CURRENT_VERSION = 1
     }

@@ -5,7 +5,7 @@ _A small program to run **on the computer** to use Tirety over Wi-Fi instead of 
 
 ## Windows x64
 
-Ouvrez **Tirety.exe** et gardez la fenêtre ouverte pendant la session. Le QR code contient l’adresse du PC et le port UDP réellement ouvert. Si le PC est relié à plusieurs réseaux, choisissez celui du téléphone dans la liste. Au premier lancement de l’application Android ou dans ses réglages, touchez **Scanner le QR code du pont**. Une nouvelle adresse du PC nécessite un nouveau scan.
+Ouvrez **Tirety-MIDI-Bridge-Windows-x64.exe** et gardez la fenêtre ouverte pendant la session. Le QR code contient l’adresse du PC et le port UDP réellement ouvert. Si le PC est relié à plusieurs réseaux, choisissez celui du téléphone dans la liste. Au premier lancement de l’application Android ou dans ses réglages, touchez **Scanner le QR code du pont**. Une nouvelle adresse du PC nécessite un nouveau scan.
 
 - **Windows 11 avec Windows MIDI Services actif**. Le programme demande au service une paire de ports virtuels. Dans le DAW, sélectionnez **Tirety** en entrée et en sortie. Le pont utilise l’autre extrémité, **Tirety Bridge**. [Bouclage MIDI sous Windows](https://microsoft.github.io/MIDI/kb/virtual-loopback/)
 - **Windows sans ce service, dont Windows 10**. Le programme s’ouvre et affiche le QR code. Pour acheminer le MIDI jusqu’au DAW, créez deux ports **Tirety Out** et **Tirety In** avec un câble MIDI virtuel tel que loopMIDI. Choisissez **Tirety Out** comme entrée dans le DAW et **Tirety In** comme sortie. Le pont les détecte automatiquement. [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html)
@@ -15,7 +15,7 @@ L’EXE utilise les bibliothèques système de Windows et inclut le générateur
 
 ### Compiler l’EXE sous Linux
 
-Avec GCC pour MinGW-w64 x86-64, Binutils et Bash installés, exécutez `bridge/windows/build.sh` à la racine du projet. Le fichier produit est `build/distributions/Tirety.exe`.
+Avec GCC pour MinGW-w64 x86-64, Binutils et Bash installés, exécutez `bridge/windows/build.sh` à la racine du projet. Le fichier produit est `build/distributions/Tirety-MIDI-Bridge-Windows-x64.exe`.
 
 ## Pont Python pour Linux et macOS
 

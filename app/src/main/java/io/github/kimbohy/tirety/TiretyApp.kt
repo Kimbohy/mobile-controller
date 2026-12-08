@@ -17,8 +17,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
+import io.github.kimbohy.tirety.ui.BridgeScannerActivity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.journeyapps.barcodescanner.ScanContract
@@ -49,6 +50,7 @@ fun TiretyApp(vm: MainViewModel) {
     var screen by rememberSaveable { mutableStateOf(Screen.PERFORMANCE) }
     var wifiPermissionDenied by rememberSaveable { mutableStateOf(false) }
 
+    val navigationState = rememberSaveableStateHolder()
     val context = LocalContext.current
     var pendingCode by rememberSaveable { mutableStateOf<String?>(null) }
     fun pair(target: WifiTarget) {
@@ -80,11 +82,11 @@ fun TiretyApp(vm: MainViewModel) {
             }
         }
     }
-    val prompt = stringResource(R.string.qr_prompt)
     val scanBridge = {
         scanner.launch(ScanOptions().apply {
             setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-            setPrompt(prompt)
+            setCaptureActivity(BridgeScannerActivity::class.java)
+            setOrientationLocked(false)
             setBeepEnabled(false)
             setBarcodeImageEnabled(false)
         })
@@ -133,23 +135,25 @@ fun TiretyApp(vm: MainViewModel) {
 
                     screen == Screen.SETTINGS -> {
                         BackHandler { screen = Screen.PERFORMANCE }
-                        SettingsScreen(
-                            settings = settings,
-                            connection = connection,
-                            usb = usb,
-                            onChannelChange = vm::setMidiChannel,
-                            onRescan = vm::onAppForeground,
-                            onBack = { screen = Screen.PERFORMANCE },
-                            onOpenMapping = { screen = Screen.MAPPING },
-                            onTransportChange = onTransportChange,
-                            onWifiApply = vm::setWifiTarget,
-                            onScanBridge = scanBridge,
-                            onReceiveChange = vm::setReceiveMidi,
-                            onSmoothChange = vm::setSmoothTransition,
-                            onTransitionMillisChange = vm::setTransitionMillis,
-                            onSwitchesOnLeftChange = vm::setSwitchesOnLeft,
-                            wifiPermissionDenied = wifiPermissionDenied,
-                        )
+                        navigationState.SaveableStateProvider("settings") {
+                            SettingsScreen(
+                                settings = settings,
+                                connection = connection,
+                                usb = usb,
+                                onChannelChange = vm::setMidiChannel,
+                                onRescan = vm::onAppForeground,
+                                onBack = { screen = Screen.PERFORMANCE },
+                                onOpenMapping = { screen = Screen.MAPPING },
+                                onTransportChange = onTransportChange,
+                                onWifiApply = vm::setWifiTarget,
+                                onScanBridge = scanBridge,
+                                onReceiveChange = vm::setReceiveMidi,
+                                onSmoothChange = vm::setSmoothTransition,
+                                onTransitionMillisChange = vm::setTransitionMillis,
+                                onSwitchesOnLeftChange = vm::setSwitchesOnLeft,
+                                wifiPermissionDenied = wifiPermissionDenied,
+                            )
+                        }
                     }
 
                     else -> {

@@ -190,7 +190,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onControlTouch(controlId: String) {
         if (_locked.value) return
-        cancelTransition()
+        if (specsById[controlId]?.includeInPreset == true) cancelTransition()
         gate.markLocal(controlId, SystemClock.elapsedRealtime())
     }
 
@@ -205,7 +205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // D'abord le MIDI (latence), ensuite l'affichage.
         sendControl(spec, safe)
         _values.update { it + (controlId to safe) }
-        _activePreset.value = null
+        if (spec.includeInPreset) _activePreset.value = null
         scheduleSave()
     }
 
@@ -223,7 +223,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val s = _settings.value
         if (!s.receiveMidi) return
         val events = if (s.transport == TransportMode.USB) usbParser.feed(bytes) else MidiParser.controlChanges(bytes)
-        if (transitionJob?.isActive == true) return // pas de conflit avec une transition douce
+        val transitioning = transitionJob?.isActive == true
 
         val now = SystemClock.elapsedRealtime()
         val m = _mapping.value
@@ -235,13 +235,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             for (controlId in m.controlIdsForCc(event.cc)) {
                 if (!gate.accepts(controlId, now)) continue
                 val spec = specsById.getValue(controlId)
+                if (transitioning && spec.includeInPreset) continue
                 engine.noteRemoteValue(event.cc, event.value)
                 updated[controlId] = m.uiValue(spec, event.value)
             }
         }
         if (updated != current) {
             _values.value = updated
-            _activePreset.value = null
+            if (layout.presetControls.any { updated[it.id] != current[it.id] }) _activePreset.value = null
             scheduleSave()
         }
     }
@@ -272,22 +273,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Rappelle le preset [slot]. Avec la transition douce, les valeurs glissent vers le preset ;
-     * sinon elles sautent. Dans les deux cas le VST reçoit l'état final complet.
+     * sinon elles sautent. Dans les deux cas le VST reçoit les contrôles du preset.
      */
     fun recallPreset(slot: Int) {
         if (_locked.value || slot !in 1..PresetStore.SLOTS) return
         val preset = presetStore.load(slot) ?: return
         cancelTransition()
         val from = _values.value
-        val target = PresetOps.apply(layout, from, preset)
+        val target = PresetOps.recallValues(layout, from, preset)
         _activePreset.value = slot
 
         val s = _settings.value
-        if (s.smoothTransition && s.transitionMillis > 0 && target != from) {
+        if (s.smoothTransition && s.transitionMillis > 0 && target.any { (id, value) -> from[id] != value }) {
             startTransition(from, target, s.transitionMillis)
         } else {
-            _values.value = target
-            engine.resendAll(entriesFor(target))
+            applyPresetFrame(target, final = true)
             scheduleSave()
         }
     }
@@ -297,23 +297,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val start = SystemClock.elapsedRealtime()
             while (true) {
                 val t = ((SystemClock.elapsedRealtime() - start) / durationMs.toFloat()).coerceAtMost(1f)
-                applyFrame(PresetTransition.valuesAt(layout, from, to, t))
                 if (t >= 1f) break
+                applyPresetFrame(PresetTransition.valuesAt(layout, from, to, t), final = false)
                 delay(TRANSITION_FRAME_MS)
             }
             // L'état final est garanti côté VST, même si des messages intermédiaires ont été perdus (Wi-Fi).
-            engine.resendAll(entriesFor(to))
+            applyPresetFrame(to, final = true)
             scheduleSave()
         }
     }
 
-    /** Affiche une image de la transition et envoie ce qui a changé depuis l'image précédente. */
-    private fun applyFrame(frame: Map<String, Int>) {
+    private fun applyPresetFrame(frame: Map<String, Int>, final: Boolean) {
         val previous = _values.value
-        _values.value = frame
-        for (spec in layout.controls) {
-            val v = frame.getValue(spec.id)
-            if (previous[spec.id] != v) sendControl(spec, v)
+        _values.value = previous + frame
+        val mapping = _mapping.value
+        for (spec in layout.presetControls) {
+            val cc = mapping.mappingFor(spec).cc
+            // Un mapping personnalisé peut partager le CC du Leslie avec une tirette.
+            if (cc in mapping.liveOnlyCcs) continue
+            val value = frame.getValue(spec.id)
+            if (final) engine.forceControlChange(cc, mapping.ccValue(spec, value))
+            else if (value != previous[spec.id]) sendControl(spec, value)
         }
     }
 

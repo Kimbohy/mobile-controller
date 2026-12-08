@@ -2,9 +2,9 @@
 
 <img src="design/icon-512.png" alt="" width="96" height="96">
 
-Neuf tirettes d’orgue, trois commutateurs et un fader de volume sur un téléphone Android. Le mode USB fonctionne directement avec le port MIDI de l’ordinateur. En Wi-Fi, Tirety se connecte au pont Windows en scannant son QR code.
+Neuf tirettes d’orgue, trois commutateurs et un fader d’expression sur un téléphone Android. Le mode USB fonctionne directement avec le port MIDI de l’ordinateur. En Wi-Fi, Tirety se connecte au pont Windows en scannant son QR code.
 
-_Android MIDI control surface with nine organ drawbars, three switches and a volume fader. USB works out of the box. For Wi-Fi, run the desktop bridge on the same local network._
+_Android MIDI control surface with nine organ drawbars, three switches and an expression fader. USB works out of the box. For Wi-Fi, run the desktop bridge on the same local network._
 
 ## Première connexion en USB
 
@@ -18,27 +18,27 @@ Puis, une seule fois dans votre VST ou DAW, utilisez le **MIDI Learn** : bougez 
 ## Mapping CC par défaut
 
 Le mapping par défaut suit les orgues **Hammond XK-3c / IK B-3X** (tirettes CC 12–20, Leslie CC 1,
-percussion CC 36, vibrato CC 40, volume CC 11). Des profils sont intégrés pour **Native Instruments B4 / EVB3**
+percussion CC 36, vibrato CC 40, expression CC 11). Des profils sont intégrés pour **Native Instruments B4 / EVB3**
 et **setBfree** (tirettes inversées incluses) ; chaque CC reste modifiable dans Réglages → Mapping MIDI.
 Détails et sources : [docs/mapping-cc.md](docs/mapping-cc.md).
 
 ## Connexion Wi-Fi / Wi-Fi setup
 
-1. Connectez le téléphone et le PC au même réseau. Ouvrez **Tirety.exe** sur le PC. Si Windows le demande, autorisez le pont sur le réseau privé.
+1. Connectez le téléphone et le PC au même réseau. Ouvrez **Tirety-MIDI-Bridge-Windows-x64.exe** sur le PC. Si Windows le demande, autorisez le pont sur le réseau privé.
 2. Sur Android, touchez **Scanner le QR code du pont**, au premier lancement ou dans les réglages. Visez le QR code affiché sur le PC. Autorisez la caméra et, si Android le demande, le réseau local. Tirety mémorise cette connexion.
 3. Dans votre logiciel musical, choisissez **Tirety** comme entrée MIDI. Choisissez aussi **Tirety** comme sortie pour que les contrôles du téléphone suivent le logiciel. L’indicateur vert confirme que le pont répond.
 
 Le pont est un exécutable Windows x64 portable. Il crée le port virtuel avec Windows MIDI Services lorsque ce composant est actif. Sur un Windows plus ancien, dont Windows 10, il faut disposer de ports MIDI virtuels. Le pont Python reste disponible pour Linux et macOS. [Compatibilité et compilation](bridge/README.md)
 
-_On Windows, open Tirety.exe and scan its QR code from the Android app. Both devices must share a trusted local network. On supported Windows 11 systems, select Tirety as the MIDI input and output in your DAW._
+_On Windows, open Tirety-MIDI-Bridge-Windows-x64.exe and scan its QR code from the Android app. Both devices must share a trusted local network. On supported Windows 11 systems, select Tirety as the MIDI input and output in your DAW._
 
 ## Réception MIDI et presets
 
 - **Suivre le synthé** permet aux tirettes et aux boutons de suivre les Control Change du canal et du mapping actifs. En USB, le périphérique doit aussi fournir un port de retour.
-- **Transition douce** fait glisser les tirettes et le volume en 250 ms, 500 ms ou 1 s. Les boutons changent à mi-parcours. Touchez un contrôle pour reprendre la main.
-- Les boutons **Leslie, Vibrato et Percussion** peuvent être placés à gauche ou à droite. Le volume reste à droite.
+- **Transition douce** fait glisser les tirettes et l’expression en 250 ms, 500 ms ou 1 s. Le réglage initial est de 500 ms. Le Leslie se commande indépendamment et garde sa vitesse au rappel de tout preset. Touchez un contrôle pour reprendre la main.
+- Les boutons **Leslie, Vibrato et Percussion** peuvent être placés à gauche ou à droite. L’expression reste à droite.
 
-_MIDI input and smooth preset transitions are opt-in. USB, instant recall and switches on the right are the defaults for new and existing installations._
+_New installations use USB and a 500 ms preset transition. Duration and instant recall are available in Settings. Leslie speed is controlled separately._
 
 ## Compatibilité testée
 

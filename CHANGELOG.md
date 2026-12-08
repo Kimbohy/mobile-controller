@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions sémantiques.
 
+## [1.3.1](https://github.com/Kimbohy/mobile-controller/releases/tag/v1.3.1)
+
+- Scanner de pont avec viseur dédié et instructions à côté de la caméra en paysage. Les réglages sont organisés en Connexion, Jeu et MIDI, avec un retour toujours accessible.
+- Le Leslie reste indépendant des presets, y compris au rappel des anciens emplacements. Le fader porte le nom **Expression** et conserve son mapping.
+- La transition douce est activée à 500 ms par défaut. La mise à jour active également cette transition pour l’ancien réglage initial (désactivé, 500 ms). Les durées personnalisées sont conservées.
+- Le pont Windows est distribué sous le nom `Tirety-MIDI-Bridge-Windows-x64.exe`. L’application et le pont affichent le nom de leur créateur, Finoana Lovatiana RABARIJAONA.
+
 ## [1.3.0](https://github.com/Kimbohy/mobile-controller/releases/tag/v1.3.0)
 
 - Le projet et l’application deviennent **Tirety**. Le nouvel identifiant Android est `io.github.kimbohy.tirety`.

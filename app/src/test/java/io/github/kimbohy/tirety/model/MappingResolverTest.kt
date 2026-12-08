@@ -127,4 +127,10 @@ class MappingResolverTest {
         assertEquals(29, r.mappingFor(spec("leslie")).cc)
         assertEquals(127, r.ccValue(spec("leslie"), 127))
     }
+    @Test
+    fun preset_output_reserves_even_a_remapped_shared_leslie_cc() {
+        val profile = MappingProfile(id = "test", name = "test", controls = emptyMap())
+        val mapping = MappingResolver.resolve(layout, profile, mapOf("leslie" to 74, "db16" to 74), null)
+        assertEquals(setOf(74), mapping.liveOnlyCcs)
+    }
 }

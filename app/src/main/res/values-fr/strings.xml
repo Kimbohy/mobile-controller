@@ -64,12 +64,19 @@
     <string name="scan_bridge">Scanner le QR code du pont</string>
     <string name="qr_prompt">Visez le QR code affiché par Tirety sur votre ordinateur.</string>
     <string name="qr_invalid">Ce QR code ne contient pas une adresse de pont Tirety.</string>
-    <string name="wifi_help">Connectez les deux appareils au même réseau. Scannez le QR code de Tirety sur votre ordinateur ou saisissez son adresse ici.</string>
     <string name="wifi_permission_denied">Le mode Wi-Fi a besoin de la permission « réseau local ». Autorisez-la dans les réglages Android de cette application.</string>
-    <string name="settings_behavior">Comportement</string>
     <string name="settings_receive">Suivre le synthé (réception MIDI)</string>
     <string name="settings_receive_hint">Les contrôles bougent quand le synthé envoie les mêmes numéros de CC sur le même canal.</string>
     <string name="settings_smooth">Transition douce entre les presets</string>
     <string name="settings_smooth_duration">Durée</string>
     <string name="settings_switches_left">Boutons Leslie / Vibrato / Percussion à gauche des tirettes</string>
+    <string name="qr_title">Connecter le pont</string>
+    <string name="qr_network">Utilisez le même réseau sur les deux appareils.</string>
+    <string name="settings_play">Jeu</string>
+    <string name="settings_midi">MIDI</string>
+    <string name="preset_recall">Rappel de preset</string>
+    <string name="settings_controls">Disposition des commandes</string>
+    <string name="author_credit">Créé par Finoana Lovatiana RABARIJAONA</string>
+    <string name="back_to_play">Retour au jeu</string>
+    <string name="wifi_manual">Adresse manuelle</string>
 </resources>

@@ -1,0 +1,9 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.journeyapps.barcodescanner.BarcodeView
+        android:id="@+id/zxing_barcode_surface"
+        android:layout_width="match_parent" android:layout_height="match_parent" />
+    <io.github.kimbohy.tirety.ui.BridgeViewfinder
+        android:id="@+id/zxing_viewfinder_view"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+</merge>

@@ -196,12 +196,14 @@ class V12UiTest {
         val smooth = mutableListOf<Boolean>()
         val left = mutableListOf<Boolean>()
         showSettings(onReceive = { receive += it }, onSmooth = { smooth += it }, onSwitchesLeft = { left += it })
+        rule.onNodeWithTag("settings_tab_Midi").performClick()
         rule.onNodeWithTag("toggle_receive").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_tab_Performance").performClick()
         rule.onNodeWithTag("toggle_smooth").performScrollTo().performClick()
         rule.onNodeWithTag("toggle_switches_left").performScrollTo().performClick()
         rule.runOnIdle {
             assertEquals(listOf(true), receive)
-            assertEquals(listOf(true), smooth)
+            assertEquals(listOf(false), smooth)
             assertEquals(listOf(true), left)
         }
     }
@@ -209,6 +211,7 @@ class V12UiTest {
     @Test
     fun the_transition_durations_only_appear_when_smooth_is_on() {
         showSettings(Settings(smoothTransition = false))
+        rule.onNodeWithTag("settings_tab_Performance").performClick()
         rule.onNodeWithTag("transition_500").assertDoesNotExist()
     }
 
@@ -216,6 +219,7 @@ class V12UiTest {
     fun choosing_a_transition_duration_reports_it() {
         val millis = mutableListOf<Int>()
         showSettings(Settings(smoothTransition = true), onMillis = { millis += it })
+        rule.onNodeWithTag("settings_tab_Performance").performClick()
         rule.onNodeWithTag("transition_1000").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf(1000), millis) }
     }

@@ -17,7 +17,7 @@ object PresetTransition {
      */
     fun valuesAt(layout: Layout, from: Map<String, Int>, to: Map<String, Int>, t: Float): Map<String, Int> {
         val e = ease(t)
-        return layout.controls.associate { spec ->
+        return layout.presetControls.associate { spec ->
             val a = from[spec.id] ?: spec.defaultValue()
             val b = to[spec.id] ?: a
             val value = when (spec.type) {

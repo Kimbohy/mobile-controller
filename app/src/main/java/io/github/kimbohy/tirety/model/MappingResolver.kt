@@ -39,6 +39,7 @@ object ControlMapper {
 data class ResolvedMapping(
     val invertDrawbars: Boolean,
     val controls: Map<String, ControlMapping>,
+    val liveOnlyCcs: Set<Int>,
 ) {
     private val idsByCc = controls.entries.groupBy({ it.value.cc }, { it.key })
 
@@ -76,6 +77,7 @@ object MappingResolver {
         return ResolvedMapping(
             invertDrawbars = invertOverride ?: profile.invertDrawbars,
             controls = controls,
+            liveOnlyCcs = layout.controls.filterNot { it.includeInPreset }.map { controls.getValue(it.id).cc }.toSet(),
         )
     }
 }

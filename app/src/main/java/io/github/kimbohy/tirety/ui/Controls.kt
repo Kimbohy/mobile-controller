@@ -56,7 +56,7 @@ fun drawbarColor(name: String?): Color = when (name) {
 }
 
 /**
- * Tirette verticale (ou fader de volume) : valeur MIDI 0..127.
+ * Tirette verticale (ou fader d’expression) : valeur MIDI 0..127.
  * Ne stocke AUCUN état de valeur : elle affiche [value] et signale les changements.
  * Avec [enabled] = false (verrou tactile) elle ignore tous les touchers et s'affiche grisée.
  */

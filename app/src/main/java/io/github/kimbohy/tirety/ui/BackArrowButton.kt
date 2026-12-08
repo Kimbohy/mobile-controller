@@ -11,11 +11,11 @@ import io.github.kimbohy.tirety.R
 
 /** Flèche de retour sobre, partagée par les écrans Réglages et Mapping. */
 @Composable
-fun BackArrowButton(onClick: () -> Unit, testTag: String, modifier: Modifier = Modifier) {
+fun BackArrowButton(onClick: () -> Unit, testTag: String, modifier: Modifier = Modifier, description: Int = R.string.back) {
     IconButton(onClick = onClick, modifier = modifier.testTag(testTag)) {
         Icon(
             painter = painterResource(R.drawable.ic_arrow_back),
-            contentDescription = stringResource(R.string.back),
+            contentDescription = stringResource(description),
         )
     }
 }

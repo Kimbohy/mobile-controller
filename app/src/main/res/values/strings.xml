@@ -64,12 +64,19 @@
     <string name="scan_bridge">Scan the bridge QR code</string>
     <string name="qr_prompt">Point the camera at the QR code in Tirety on your computer.</string>
     <string name="qr_invalid">This QR code does not contain a Tirety bridge address.</string>
-    <string name="wifi_help">Connect both devices to the same network. Scan the QR code in Tirety on your computer, or enter its address here.</string>
     <string name="wifi_permission_denied">Wi-Fi mode needs the local network permission. Allow it in the Android settings of this app.</string>
-    <string name="settings_behavior">Behavior</string>
     <string name="settings_receive">Follow the synth (MIDI input)</string>
     <string name="settings_receive_hint">Controls move when the synth sends the same CC numbers on the same channel.</string>
     <string name="settings_smooth">Smooth transition between presets</string>
     <string name="settings_smooth_duration">Duration</string>
     <string name="settings_switches_left">Leslie / Vibrato / Percussion on the left of the drawbars</string>
+    <string name="qr_title">Pair with the bridge</string>
+    <string name="qr_network">Keep both devices on the same network.</string>
+    <string name="settings_play">Performance</string>
+    <string name="settings_midi">MIDI</string>
+    <string name="preset_recall">Preset recall</string>
+    <string name="settings_controls">Control layout</string>
+    <string name="author_credit">Created by Finoana Lovatiana RABARIJAONA</string>
+    <string name="back_to_play">Back to playing</string>
+    <string name="wifi_manual">Manual address</string>
 </resources>

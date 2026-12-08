@@ -19,11 +19,11 @@ class SettingsV12Test {
     private fun store() = JsonFileStore(file, Settings.serializer(), migrate = SettingsMigration::migrate) { Settings() }
 
     @Test
-    fun the_new_defaults_are_the_conservative_ones() {
+    fun new_installations_use_a_500_ms_transition() {
         val s = Settings()
         assertEquals(TransportMode.USB, s.transport)
         assertFalse(s.receiveMidi)
-        assertFalse(s.smoothTransition)
+        assertTrue(s.smoothTransition)
         assertFalse(s.switchesOnLeft)
         assertEquals("", s.wifiHost)
         assertEquals(9000, s.wifiPort)
@@ -42,7 +42,7 @@ class SettingsV12Test {
         assertEquals(mapOf("db16" to 90), s.ccOverrides)
         assertEquals(TransportMode.USB, s.transport)
         assertFalse(s.receiveMidi)
-        assertEquals(2, s.version)
+        assertEquals(Settings.CURRENT_VERSION, s.version)
     }
 
     @Test

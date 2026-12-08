@@ -6,8 +6,7 @@ import io.github.kimbohy.tirety.model.TransportMode
 import kotlinx.serialization.Serializable
 
 /**
- * Réglages de l'utilisateur (settings.json). Format version 2.
- * Les champs ajoutés depuis la 1.1 sont ADDITIFS (valeur par défaut) : pas de montée de version.
+ * Réglages de l'utilisateur (settings.json). Format version 3.
  */
 @Serializable
 data class Settings(
@@ -30,13 +29,13 @@ data class Settings(
     /** « Suivre le synthé » : les contrôles suivent les CC reçus. Désactivé par défaut. */
     val receiveMidi: Boolean = false,
     /** Transition douce entre presets. */
-    val smoothTransition: Boolean = false,
+    val smoothTransition: Boolean = true,
     val transitionMillis: Int = DEFAULT_TRANSITION_MS,
     /** true : Leslie / Vibrato / Percussion à gauche des tirettes ; false : à droite. */
     val switchesOnLeft: Boolean = false,
 ) {
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
         const val DEFAULT_TRANSITION_MS = 500
 
         /** Durées proposées dans les réglages. */

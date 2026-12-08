@@ -206,6 +206,7 @@ static LRESULT CALLBACK handle_message(HWND hwnd, UINT msg, WPARAM w, LPARAM l) 
         combo = child(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP|WS_VSCROLL,24,349,452,200,NET_SELECT,regular);
         status = child(L"STATIC",L"",0,24,401,452,43,0,regular);
         routing = child(L"STATIC",L"",0,24,450,452,62,0,regular);
+        child(L"STATIC",L"Créé par Finoana Lovatiana RABARIJAONA",SS_CENTER,12,517,476,24,0,regular);
         SetTimer(hwnd, 1, 250, NULL);
         refresh_networks();
         check_midi(GetTickCount64());
@@ -274,7 +275,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE prev, PWSTR args, int show) {
                     .hIcon=LoadIconW(app, MAKEINTRESOURCEW(1)), .hCursor=LoadCursorW(NULL, IDC_ARROW),
                     .hbrBackground=(HBRUSH)(COLOR_BTNFACE+1)};
     DWORD style = WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
-    RECT rect = {0,0,px(500),px(520)};
+    RECT rect = {0,0,px(500),px(554)};
     AdjustWindowRect(&rect, style, FALSE);
     if (!RegisterClassW(&wc) || !CreateWindowW(wc.lpszClassName, L"Tirety · Pont MIDI", style,
         CW_USEDEFAULT, CW_USEDEFAULT, rect.right-rect.left, rect.bottom-rect.top, NULL, NULL, app, NULL)) return 1;

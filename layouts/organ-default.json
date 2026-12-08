@@ -12,9 +12,9 @@
     { "id": "db135", "type": "drawbar", "label": "1⅗'",  "cc": 18, "color": "black", "default": 0 },
     { "id": "db113", "type": "drawbar", "label": "1⅓'",  "cc": 19, "color": "white", "default": 0 },
     { "id": "db1",   "type": "drawbar", "label": "1'",   "cc": 20, "color": "white", "default": 0 },
-    { "id": "leslie",     "type": "switch", "label": "Leslie",           "cc": 1,  "states": ["slow", "fast"], "default": 0 },
+    { "id": "leslie",     "type": "switch", "label": "Leslie", "includeInPreset": false,           "cc": 1,  "states": ["slow", "fast"], "default": 0 },
     { "id": "vibrato",    "type": "switch", "label": "Vibrato / Chorus", "cc": 40, "states": ["off", "on"],   "default": 0 },
     { "id": "percussion", "type": "switch", "label": "Percussion",       "cc": 36, "states": ["off", "on"],   "default": 0 },
-    { "id": "volume", "type": "fader", "label": "Volume", "cc": 11, "default": 100 }
+    { "id": "volume", "type": "fader", "label": "Expression", "cc": 11, "default": 100 }
   ]
 }

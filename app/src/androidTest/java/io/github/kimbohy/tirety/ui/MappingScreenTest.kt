@@ -82,7 +82,7 @@ class MappingScreenTest {
     @Test
     fun the_cc_buttons_are_disabled_at_the_limits() {
         val calls = Calls()
-        val zero = ResolvedMapping(false, layout.controls.associate { it.id to ControlMapping(cc = 0) })
+        val zero = ResolvedMapping(false, layout.controls.associate { it.id to ControlMapping(cc = 0) }, setOf(0))
         show(calls, mapping = zero)
         rule.onNodeWithTag("cc_minus_db16").performScrollTo().assertIsNotEnabled()
         rule.onNodeWithTag("cc_plus_db16").performScrollTo().assertIsEnabled()
@@ -128,6 +128,7 @@ class MappingScreenTest {
                 )
             }
         }
+        rule.onNodeWithTag("settings_tab_Midi").performClick()
         rule.onNodeWithTag("open_mapping").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(1, opened) }
     }

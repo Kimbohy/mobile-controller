@@ -13,13 +13,14 @@ object SettingsMigration {
         val version = root["version"]?.jsonPrimitive?.intOrNull ?: 1
         if (version >= Settings.CURRENT_VERSION) return root
 
-        // 1 → 2 : la 1.0 utilisait le mapping CC 20–31. On le garde pour ne pas casser le MIDI Learn existant.
-        return JsonObject(
-            root + mapOf(
-                "version" to JsonPrimitive(2),
-                "mappingProfileId" to JsonPrimitive(LEGACY_PROFILE_ID),
-            ),
-        )
-        // Quand une version 3 existera : enchaîner ici les migrations 2 → 3, etc.
+        val migrated = root.toMutableMap()
+        if (version < 2) migrated["mappingProfileId"] = JsonPrimitive(LEGACY_PROFILE_ID)
+        // Older builds wrote their defaults to disk. A nondefault duration records a custom setting.
+        val duration = root["transitionMillis"]?.jsonPrimitive?.intOrNull ?: Settings.DEFAULT_TRANSITION_MS
+        if (duration == Settings.DEFAULT_TRANSITION_MS && root["smoothTransition"] == JsonPrimitive(false)) {
+            migrated["smoothTransition"] = JsonPrimitive(true)
+        }
+        migrated["version"] = JsonPrimitive(Settings.CURRENT_VERSION)
+        return JsonObject(migrated)
     }
 }
