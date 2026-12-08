@@ -13,17 +13,17 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "io.github.kimbohy.mobilecontroller"
+    namespace = "io.github.kimbohy.tirety"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "io.github.kimbohy.mobilecontroller"
+        applicationId = "io.github.kimbohy.tirety"
         minSdk = 23
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -53,6 +53,7 @@ android {
         }
     }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
@@ -62,6 +63,9 @@ android {
 }
 
 dependencies {
+    implementation(libs.zxing.embedded)
+    implementation(libs.zxing.core)
+    coreLibraryDesugaring(libs.desugar.jdk)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

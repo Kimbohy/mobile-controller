@@ -4,6 +4,10 @@
 
     <uses-feature android:name="android.software.midi" android:required="true" />
 
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
     <!-- Wi-Fi (v1.2) : uniquement utilisées si l'utilisateur active le mode Wi-Fi, vers son réseau local. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
@@ -20,13 +24,16 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MobileController">
+        android:theme="@style/Theme.Tirety">
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
             android:label="@string/app_name"
-            android:theme="@style/Theme.MobileController"
+            android:theme="@style/Theme.Tirety"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

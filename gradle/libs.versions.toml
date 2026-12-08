@@ -11,6 +11,9 @@ composeBom = "2026.02.01"
 kotlinxSerializationJson = "1.9.0"
 
 [libraries]
+zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version = "4.3.0" }
+zxing-core = { module = "com.google.zxing:core", version = "3.5.3" }
+desugar-jdk = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

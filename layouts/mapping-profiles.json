@@ -63,7 +63,7 @@
     },
     {
       "id": "legacy-1.0",
-      "name": "Mobile Controller 1.0 (CC 20–31)",
+      "name": "Legacy 1.0 (CC 20–31)",
       "invertDrawbars": false,
       "controls": {
         "db16": { "cc": 20 },

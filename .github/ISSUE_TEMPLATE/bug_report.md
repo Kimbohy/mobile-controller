@@ -14,4 +14,4 @@ labels: bug
 
 **Étapes pour reproduire / Steps to reproduce**
 
-**Journal (optionnel) :** `adb logcat -d -s MobileController`
+**Journal (optionnel) :** `adb logcat -d -s Tirety`

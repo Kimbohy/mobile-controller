@@ -9,7 +9,7 @@ Other profiles and per-control CC numbers are in Settings → MIDI mapping._
 
 ## Profils intégrés / Built-in profiles
 
-| Contrôle / Control                     | Hammond XK-3c / IK B-3X (défaut) | NI B4 / EVB3 (NI) | setBfree        | Mobile Controller 1.0 |
+| Contrôle / Control                     | Hammond XK-3c / IK B-3X (défaut) | NI B4 / EVB3 (NI) | setBfree        | Legacy 1.0 |
 | -------------------------------------- | -------------------------------- | ----------------- | --------------- | --------------------- |
 | Tirette / Drawbar 16'                  | 12                               | 12                | 70              | 20                    |
 | Tirette / Drawbar 5⅓'                  | 13                               | 13                | 71              | 21                    |

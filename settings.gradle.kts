@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MobileController"
+rootProject.name = "Tirety"
 include(":app")

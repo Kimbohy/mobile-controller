@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mobile Controller</string>
+    <string name="app_name">Tirety</string>
 
     <!-- Indicateur de connexion -->
     <string name="status_connected">Connecté : %1$s</string>
@@ -37,7 +37,7 @@
     <string name="onboarding_title">Mise en route</string>
     <string name="onboarding_step1">Branchez le câble USB entre le téléphone et l’ordinateur</string>
     <string name="onboarding_step2">Choisissez « MIDI » dans la notification « Utiliser l’USB pour »</string>
-    <string name="onboarding_step3">Mobile Controller trouve le port MIDI</string>
+    <string name="onboarding_step3">Tirety trouve le port MIDI</string>
     <string name="onboarding_skip">Passer</string>
 
     <!-- v1.1 -->
@@ -61,7 +61,10 @@
     <string name="wifi_port">Port</string>
     <string name="wifi_apply">Appliquer</string>
     <string name="wifi_invalid">Adresse ou port invalide</string>
-    <string name="wifi_help">Lancez le pont sur l’ordinateur (voir bridge/README.md), puis saisissez son adresse IP. Le téléphone et l’ordinateur doivent être sur le même réseau.</string>
+    <string name="scan_bridge">Scanner le QR code du pont</string>
+    <string name="qr_prompt">Visez le QR code affiché par Tirety sur votre ordinateur.</string>
+    <string name="qr_invalid">Ce QR code ne contient pas une adresse de pont Tirety.</string>
+    <string name="wifi_help">Connectez les deux appareils au même réseau. Scannez le QR code de Tirety sur votre ordinateur ou saisissez son adresse ici.</string>
     <string name="wifi_permission_denied">Le mode Wi-Fi a besoin de la permission « réseau local ». Autorisez-la dans les réglages Android de cette application.</string>
     <string name="settings_behavior">Comportement</string>
     <string name="settings_receive">Suivre le synthé (réception MIDI)</string>

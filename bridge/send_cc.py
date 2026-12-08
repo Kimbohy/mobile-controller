@@ -3,12 +3,12 @@
 import argparse
 import sys
 
-from mc_bridge import find_port
+from tirety_bridge import find_port
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--to", default="Mobile Controller In", help="nom (ou partie du nom) du port d'entrée du pont")
+    p.add_argument("--to", default="Tirety In", help="nom (ou partie du nom) du port d'entrée du pont")
     p.add_argument("--channel", type=int, default=1, help="canal MIDI 1..16")
     p.add_argument("--cc", type=int, required=True)
     p.add_argument("--value", type=int, required=True)

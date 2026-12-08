@@ -5,7 +5,7 @@ import socket
 import sys
 import time
 
-from mc_bridge import PING, PONG
+from tirety_bridge import PING, PONG
 
 
 def main() -> int:

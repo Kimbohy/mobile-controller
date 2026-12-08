@@ -23,7 +23,11 @@ Version 1. Port par défaut : UDP 9000. Une seule « liaison » à la fois.
 
 - UDP peut perdre ou réordonner des paquets : le bouton **Sync** renvoie tout l'état.
 - Pas d'authentification ni de chiffrement : réseau de confiance uniquement ; le pont peut filtrer l'adresse du téléphone (`--allow`).
-- Adresse saisie à la main (pas de découverte automatique dans la v1.2).
+## Appairage par QR code
+
+Depuis Tirety 1.3, le pont Windows génère `tirety://bridge/v1/<IPv4>/<port>` pour l’interface sélectionnée, par exemple `tirety://bridge/v1/192.168.1.42/9000`. Le scan configure une destination unicast IPv4 et active le Wi-Fi après autorisation Android. Le téléphone conserve aussi la saisie manuelle. Le QR code ne contient aucun secret.
+
+Le pont Windows répond au ping quand ses ports MIDI sont ouverts, réserve la session à cette source jusqu’à trois secondes sans ping et relaie les Control Change dans les deux sens. Le pont Python utilise le dernier émetteur accepté.
 
 ## Wire format
 

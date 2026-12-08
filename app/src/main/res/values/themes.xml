@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Thème système : fond sombre dès le premier pixel (pas de flash blanc au lancement). -->
-    <style name="Theme.MobileController" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Tirety" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/mc_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

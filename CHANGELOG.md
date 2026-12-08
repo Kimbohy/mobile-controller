@@ -2,7 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions sémantiques.
 
-## [Non publié] — 1.2.0
+## [1.3.0](https://github.com/Kimbohy/mobile-controller/releases/tag/v1.3.0)
+
+- Le projet et l’application deviennent **Tirety**. Le nouvel identifiant Android est `io.github.kimbohy.tirety`.
+- Pont Windows x64 portable avec QR code local, sélection de l’interface réseau et ports MIDI virtuels natifs sur les systèmes dotés de Windows MIDI Services.
+- Scanner intégré à l’accueil et aux réglages Android pour connecter et mémoriser le pont en Wi-Fi.
+
+## [1.2.0]
 
 ### Ajouté
 

@@ -46,5 +46,23 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: mobile-controller-debug-apk
+          name: tirety-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+  windows-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test MIDI forwarding
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror bridge/windows/{midi,test_midi}.c -o /tmp/test-midi
+          /tmp/test-midi
+      - name: Build portable Windows x64 bridge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64
+          bridge/windows/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tirety-windows-x64
+          path: build/distributions/Tirety.exe
