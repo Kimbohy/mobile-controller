@@ -41,6 +41,8 @@ fun MappingScreen(
     onReset: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Faux = rien à annuler : le bouton est grisé. */
+    hasChanges: Boolean = overrides.isNotEmpty(),
 ) {
     Column(
         modifier = modifier
@@ -50,10 +52,8 @@ fun MappingScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.testTag("mapping_back")) {
-                Text(stringResource(R.string.back))
-            }
-            Spacer(Modifier.width(16.dp))
+            BackArrowButton(onClick = onBack, testTag = "mapping_back")
+            Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.mapping_title), style = MaterialTheme.typography.headlineSmall)
         }
 
@@ -124,7 +124,11 @@ fun MappingScreen(
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onReset, modifier = Modifier.testTag("mapping_reset")) {
+        Button(
+            onClick = onReset,
+            enabled = hasChanges,
+            modifier = Modifier.testTag("mapping_reset"),
+        ) {
             Text(stringResource(R.string.mapping_reset))
         }
     }

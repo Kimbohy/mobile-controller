@@ -27,6 +27,14 @@ class MidiEngine(
     }
 
     /**
+     * Mémorise une valeur reçue du VST sans rien envoyer : le filtre sait ainsi où en est le VST
+     * (et un envoi identique ensuite ne sera pas jugé « changé »).
+     */
+    fun noteRemoteValue(cc: Int, value: Int) {
+        lastSent[cc.coerceIn(0, 127)] = value.coerceIn(ValueQuantizer.MIN, ValueQuantizer.MAX)
+    }
+
+    /**
      * Envoie un Control Change seulement si la valeur a changé (F10).
      * @return true si un message est réellement parti.
      */

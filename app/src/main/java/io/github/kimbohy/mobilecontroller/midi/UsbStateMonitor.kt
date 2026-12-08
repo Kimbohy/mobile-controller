@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import androidx.core.content.ContextCompat
+import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,12 +38,13 @@ class UsbStateMonitor(context: Context) {
         if (registered) return
         try {
             // Ce broadcast est « sticky » : on reçoit tout de suite le dernier état connu.
-            val sticky = ContextCompat.registerReceiver(
-                appContext,
-                receiver,
-                IntentFilter("android.hardware.usb.action.USB_STATE"),
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
+            val filter = IntentFilter("android.hardware.usb.action.USB_STATE")
+            // Sur les anciens Android, seul un émetteur système autorisé à gérer l'USB peut nous écrire.
+            val sticky = if (Build.VERSION.SDK_INT >= 33) {
+                appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                appContext.registerReceiver(receiver, filter, "android.permission.MANAGE_USB", null)
+            }
             registered = true
             sticky?.let { publish(it) }
         } catch (e: Exception) {

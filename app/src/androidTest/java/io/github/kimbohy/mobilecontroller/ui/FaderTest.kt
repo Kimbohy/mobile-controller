@@ -23,7 +23,7 @@ class FaderTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private fun showFader(initial: Int, onChange: (Int) -> Unit): () -> Int {
+    private fun showFader(initial: Int, onTouch: () -> Unit = {}, onChange: (Int) -> Unit): () -> Int {
         var current by mutableIntStateOf(initial)
         rule.setContent {
             MobileControllerTheme {
@@ -31,6 +31,7 @@ class FaderTest {
                     label = "8'",
                     value = current,
                     knobColor = Color.White,
+                    onTouch = onTouch,
                     onValueChange = { current = it; onChange(it) },
                     testTag = "fader",
                     modifier = Modifier.width(72.dp).height(400.dp),
@@ -76,7 +77,8 @@ class FaderTest {
     @Test
     fun touching_without_moving_does_not_jump_in_relative_mode() {
         val received = mutableListOf<Int>()
-        val value = showFader(initial = 64) { received += it }
+        var contacts = 0
+        val value = showFader(initial = 64, onTouch = { contacts++ }) { received += it }
         rule.onNodeWithTag("fader").performTouchInput {
             down(Offset(centerX, height * 0.05f)) // tout en haut de la course
             up()
@@ -84,6 +86,7 @@ class FaderTest {
         rule.runOnIdle {
             assertTrue("aucun message attendu, reçu : $received", received.isEmpty())
             assertEquals(64, value())
+            assertEquals(1, contacts)
         }
     }
 }

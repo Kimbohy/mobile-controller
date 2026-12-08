@@ -4,7 +4,7 @@
 
     <!-- Indicateur de connexion -->
     <string name="status_connected">Connecté : %1$s</string>
-    <string name="status_waiting">En attente du MIDI USB…</string>
+    <string name="status_waiting">En attente de la connexion MIDI…</string>
     <string name="status_error_open">Impossible d’ouvrir le port MIDI</string>
     <string name="status_error_unsupported">Ce téléphone ne gère pas le MIDI</string>
     <string name="hint_no_port">Aucun port MIDI détecté : branchez un câble USB de données (pas un câble de charge seule), puis choisissez « MIDI » dans la notification USB.</string>
@@ -50,6 +50,23 @@
     <string name="mapping_profile">Profil</string>
     <string name="mapping_invert">Inverser les tirettes (valeur 0 = le plus fort)</string>
     <string name="mapping_controls">Numéros de CC</string>
-    <string name="mapping_reset">Revenir au profil</string>
+    <string name="mapping_reset">Annuler mes modifications</string>
     <string name="mapping_sync_hint">Après un changement de mapping, appuyez sur Sync sur l’écran principal pour renvoyer toutes les valeurs.</string>
+    <!-- v1.2 -->
+    <string name="hint_wifi_waiting">En attente du pont Wi-Fi : vérifiez l’adresse dans les Réglages et lancez le pont sur l’ordinateur.</string>
+    <string name="settings_transport">Mode de connexion</string>
+    <string name="transport_usb">USB</string>
+    <string name="transport_wifi">Wi-Fi</string>
+    <string name="wifi_host">Adresse de l’ordinateur (IP)</string>
+    <string name="wifi_port">Port</string>
+    <string name="wifi_apply">Appliquer</string>
+    <string name="wifi_invalid">Adresse ou port invalide</string>
+    <string name="wifi_help">Lancez le pont sur l’ordinateur (voir bridge/README.md), puis saisissez son adresse IP. Le téléphone et l’ordinateur doivent être sur le même réseau.</string>
+    <string name="wifi_permission_denied">Le mode Wi-Fi a besoin de la permission « réseau local ». Autorisez-la dans les réglages Android de cette application.</string>
+    <string name="settings_behavior">Comportement</string>
+    <string name="settings_receive">Suivre le synthé (réception MIDI)</string>
+    <string name="settings_receive_hint">Les contrôles bougent quand le synthé envoie les mêmes numéros de CC sur le même canal.</string>
+    <string name="settings_smooth">Transition douce entre les presets</string>
+    <string name="settings_smooth_duration">Durée</string>
+    <string name="settings_switches_left">Boutons Leslie / Vibrato / Percussion à gauche des tirettes</string>
 </resources>

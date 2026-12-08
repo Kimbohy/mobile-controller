@@ -131,4 +131,12 @@ class MidiEngineTest {
         assertTrue(engine.sendControlChange(20, 64))
         assertEquals(2, transport.sent.size)
     }
+
+    @Test
+    fun noteRemoteValue_sends_nothing_but_updates_the_filter() {
+        engine.noteRemoteValue(20, 64)
+        assertTrue(transport.sent.isEmpty())
+        assertFalse(engine.sendControlChange(20, 64))
+        assertTrue(engine.sendControlChange(20, 65))
+    }
 }

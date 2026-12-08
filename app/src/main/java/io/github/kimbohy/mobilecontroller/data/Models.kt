@@ -1,9 +1,14 @@
 package io.github.kimbohy.mobilecontroller.data
 
+import io.github.kimbohy.mobilecontroller.core.WifiTarget
 import io.github.kimbohy.mobilecontroller.model.DEFAULT_PROFILE_ID
+import io.github.kimbohy.mobilecontroller.model.TransportMode
 import kotlinx.serialization.Serializable
 
-/** Réglages de l'utilisateur (settings.json). Version 2 depuis la 1.1. */
+/**
+ * Réglages de l'utilisateur (settings.json). Format version 2.
+ * Les champs ajoutés depuis la 1.1 sont ADDITIFS (valeur par défaut) : pas de montée de version.
+ */
 @Serializable
 data class Settings(
     val version: Int = CURRENT_VERSION,
@@ -16,9 +21,26 @@ data class Settings(
     val ccOverrides: Map<String, Int> = emptyMap(),
     /** null = suivre le profil ; true/false = choix explicite de l'utilisateur. */
     val invertDrawbars: Boolean? = null,
+
+    // ---------- v1.2 ----------
+    /** USB par défaut ; le Wi-Fi est optionnel. */
+    val transport: TransportMode = TransportMode.USB,
+    val wifiHost: String = "",
+    val wifiPort: Int = WifiTarget.DEFAULT_PORT,
+    /** « Suivre le synthé » : les contrôles suivent les CC reçus. Désactivé par défaut. */
+    val receiveMidi: Boolean = false,
+    /** Transition douce entre presets. */
+    val smoothTransition: Boolean = false,
+    val transitionMillis: Int = DEFAULT_TRANSITION_MS,
+    /** true : Leslie / Vibrato / Percussion à gauche des tirettes ; false : à droite. */
+    val switchesOnLeft: Boolean = false,
 ) {
     companion object {
         const val CURRENT_VERSION = 2
+        const val DEFAULT_TRANSITION_MS = 500
+
+        /** Durées proposées dans les réglages. */
+        val TRANSITION_CHOICES_MS = listOf(250, 500, 1000)
     }
 }
 

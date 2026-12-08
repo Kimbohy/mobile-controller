@@ -1,27 +1,42 @@
 package io.github.kimbohy.mobilecontroller.ui
 
 import android.app.Application
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.kimbohy.mobilecontroller.core.ConnectionState
+import io.github.kimbohy.mobilecontroller.core.LocalNetworkPermission
 import io.github.kimbohy.mobilecontroller.core.MidiEngine
-import io.github.kimbohy.mobilecontroller.core.MidiTransport
+import io.github.kimbohy.mobilecontroller.core.MidiParser
+import io.github.kimbohy.mobilecontroller.core.RemoteUpdateGate
+import io.github.kimbohy.mobilecontroller.core.TransportSwitch
 import io.github.kimbohy.mobilecontroller.core.ValueQuantizer
+import io.github.kimbohy.mobilecontroller.core.WifiTarget
 import io.github.kimbohy.mobilecontroller.data.JsonFileStore
+import io.github.kimbohy.mobilecontroller.data.MappingEdits
 import io.github.kimbohy.mobilecontroller.data.PresetStore
 import io.github.kimbohy.mobilecontroller.data.SavedState
 import io.github.kimbohy.mobilecontroller.data.Settings
 import io.github.kimbohy.mobilecontroller.data.SettingsMigration
+import io.github.kimbohy.mobilecontroller.midi.UdpMidiTransport
 import io.github.kimbohy.mobilecontroller.midi.UsbHostState
 import io.github.kimbohy.mobilecontroller.midi.UsbMidiTransport
 import io.github.kimbohy.mobilecontroller.midi.UsbStateMonitor
 import io.github.kimbohy.mobilecontroller.model.BuiltInLayout
 import io.github.kimbohy.mobilecontroller.model.BuiltInProfiles
+import io.github.kimbohy.mobilecontroller.model.ControlSpec
 import io.github.kimbohy.mobilecontroller.model.Layout
 import io.github.kimbohy.mobilecontroller.model.MappingProfiles
 import io.github.kimbohy.mobilecontroller.model.MappingResolver
 import io.github.kimbohy.mobilecontroller.model.PresetOps
+import io.github.kimbohy.mobilecontroller.model.PresetTransition
 import io.github.kimbohy.mobilecontroller.model.ResolvedMapping
+import io.github.kimbohy.mobilecontroller.model.TransportMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -29,9 +44,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private const val TRANSITION_FRAME_MS = 20L
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -49,12 +67,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) { SavedState() }
     private val presetStore = PresetStore(File(application.filesDir, "presets"))
 
-    private val transport: MidiTransport = UsbMidiTransport(application)
+    fun canUseWifi(): Boolean {
+        val app = getApplication<Application>()
+        return !LocalNetworkPermission.mustBeRequested(Build.VERSION.SDK_INT, app.applicationInfo.targetSdkVersion) ||
+            ContextCompat.checkSelfPermission(app, LocalNetworkPermission.NAME) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private val _settings = MutableStateFlow(settingsStore.load().let { saved ->
+        if (saved.transport == TransportMode.WIFI && !canUseWifi()) {
+            saved.copy(transport = TransportMode.USB).also { settingsStore.save(it) }
+        } else saved
+    })
+    val settings: StateFlow<Settings> = _settings.asStateFlow()
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private var usbParser = MidiParser()
+    private val usbTransport = UsbMidiTransport(application, onInputOpened = { usbParser = MidiParser() })
+    private val wifiTransport = UdpMidiTransport(post = { task -> mainHandler.post { task() } })
+    private val transport = TransportSwitch(viewModelScope, usbTransport, wifiTransport, _settings.value.transport)
     private val usbMonitor = UsbStateMonitor(application)
     private val engine = MidiEngine(transport)
-
-    private val _settings = MutableStateFlow(settingsStore.load())
-    val settings: StateFlow<Settings> = _settings.asStateFlow()
+    private val gate = RemoteUpdateGate()
 
     /** Mapping effectif : profil + CC modifiés + inversion. Recalculé à chaque changement de réglage. */
     private val _mapping = MutableStateFlow(resolve(_settings.value))
@@ -79,9 +113,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val usbState: StateFlow<UsbHostState> = usbMonitor.state
 
     private var saveJob: Job? = null
+    private var transitionJob: Job? = null
 
     init {
         engine.setChannel(_settings.value.midiChannel)
+        if (_settings.value.receiveMidi) transport.onMessage = ::onMidiReceived
+        wifiTransport.setTarget(targetFrom(_settings.value))
         usbMonitor.start()
         transport.start()
 
@@ -97,6 +134,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ------------------------------------------------------------------
     // Mapping
+
+    private fun targetFrom(s: Settings): WifiTarget? =
+        if (s.wifiHost.isBlank()) null else WifiTarget.parse(s.wifiHost, s.wifiPort.toString())
 
     private fun resolve(s: Settings): ResolvedMapping =
         MappingResolver.resolve(layout, profiles.byId(s.mappingProfileId), s.ccOverrides, s.invertDrawbars)
@@ -116,6 +156,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun sendControl(spec: ControlSpec, uiValue: Int) {
+        val m = _mapping.value
+        engine.sendControlChange(m.mappingFor(spec).cc, m.ccValue(spec, uiValue))
+    }
+
     /** CC du profil choisi pour ce contrôle, sans les modifications de l'utilisateur. */
     fun profileCcFor(controlId: String): Int {
         val spec = specsById[controlId] ?: return 0
@@ -123,43 +168,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Choisit un profil. Les CC modifiés et l'inversion personnalisée sont effacés. */
-    fun selectProfile(profileId: String) {
-        updateSettings { it.copy(mappingProfileId = profileId, ccOverrides = emptyMap(), invertDrawbars = null) }
-    }
+    fun selectProfile(profileId: String) = updateSettings { MappingEdits.withProfile(it, profileId) }
 
     /** F12 : change le CC d'un contrôle. Si c'est celui du profil, la modification est retirée. */
     fun setCc(controlId: String, cc: Int) {
         if (controlId !in specsById) return
-        val safe = cc.coerceIn(0, 127)
         val base = profileCcFor(controlId)
-        updateSettings { s ->
-            s.copy(ccOverrides = if (safe == base) s.ccOverrides - controlId else s.ccOverrides + (controlId to safe))
-        }
+        updateSettings { MappingEdits.withCc(it, controlId, cc, base) }
     }
 
     fun setInvertDrawbars(invert: Boolean) {
         val profileValue = profiles.byId(_settings.value.mappingProfileId).invertDrawbars
-        updateSettings { it.copy(invertDrawbars = if (invert == profileValue) null else invert) }
+        updateSettings { MappingEdits.withInvert(it, invert, profileValue) }
     }
 
-    /** Revient au profil tel quel : plus aucun CC modifié, inversion du profil. */
-    fun resetMapping() {
-        updateSettings { it.copy(ccOverrides = emptyMap(), invertDrawbars = null) }
-    }
+    /** Annule toutes les modifications : retour au profil tel quel. */
+    fun resetMapping() = updateSettings { MappingEdits.reset(it) }
 
     // ------------------------------------------------------------------
     // Contrôles
+
+    fun onControlTouch(controlId: String) {
+        if (_locked.value) return
+        cancelTransition()
+        gate.markLocal(controlId, SystemClock.elapsedRealtime())
+    }
 
     /** Une tirette ou un fader a bougé. Appelé sur le thread d'interface. */
     fun onValueChange(controlId: String, value: Int) {
         if (_locked.value) return
         val spec = specsById[controlId] ?: return
         val safe = value.coerceIn(ValueQuantizer.MIN, ValueQuantizer.MAX)
+        onControlTouch(controlId)
         if (_values.value[controlId] == safe) return
 
         // D'abord le MIDI (latence), ensuite l'affichage.
-        val m = _mapping.value
-        engine.sendControlChange(m.mappingFor(spec).cc, m.ccValue(spec, safe))
+        sendControl(spec, safe)
         _values.update { it + (controlId to safe) }
         _activePreset.value = null
         scheduleSave()
@@ -172,11 +216,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ------------------------------------------------------------------
+    // Réception MIDI (F14) : les contrôles suivent le VST
+
+    /** Octets reçus du VST. Toujours appelé sur le thread principal (contrat de MidiTransport). */
+    private fun onMidiReceived(bytes: ByteArray) {
+        val s = _settings.value
+        if (!s.receiveMidi) return
+        val events = if (s.transport == TransportMode.USB) usbParser.feed(bytes) else MidiParser.controlChanges(bytes)
+        if (transitionJob?.isActive == true) return // pas de conflit avec une transition douce
+
+        val now = SystemClock.elapsedRealtime()
+        val m = _mapping.value
+        if (events.isEmpty()) return
+        val current = _values.value
+        val updated = current.toMutableMap()
+        for (event in events) {
+            if (event.channel != s.midiChannel) continue
+            for (controlId in m.controlIdsForCc(event.cc)) {
+                if (!gate.accepts(controlId, now)) continue
+                val spec = specsById.getValue(controlId)
+                engine.noteRemoteValue(event.cc, event.value)
+                updated[controlId] = m.uiValue(spec, event.value)
+            }
+        }
+        if (updated != current) {
+            _values.value = updated
+            _activePreset.value = null
+            scheduleSave()
+        }
+    }
+
+    // ------------------------------------------------------------------
     // F13 Sync
 
     /** Renvoie toutes les valeurs courantes au VST, même si elles n'ont pas changé. */
     fun sync() {
         if (_locked.value) return
+        cancelTransition()
         engine.resendAll(entriesFor(_values.value))
     }
 
@@ -186,6 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Sauvegarde l'état courant dans l'emplacement [slot] (1..8). Aucune confirmation (pas de fenêtre en live). */
     fun savePreset(slot: Int) {
         if (_locked.value || slot !in 1..PresetStore.SLOTS) return
+        cancelTransition()
         val preset = PresetOps.capture(layout, _values.value, PresetOps.defaultName(slot))
         if (presetStore.save(slot, preset)) {
             _usedPresets.update { it + slot }
@@ -193,15 +270,60 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Rappelle le preset [slot] : les contrôles reprennent leurs positions et le VST suit (tout est renvoyé). */
+    /**
+     * Rappelle le preset [slot]. Avec la transition douce, les valeurs glissent vers le preset ;
+     * sinon elles sautent. Dans les deux cas le VST reçoit l'état final complet.
+     */
     fun recallPreset(slot: Int) {
         if (_locked.value || slot !in 1..PresetStore.SLOTS) return
         val preset = presetStore.load(slot) ?: return
-        val updated = PresetOps.apply(layout, _values.value, preset)
-        _values.value = updated
-        engine.resendAll(entriesFor(updated))
+        cancelTransition()
+        val from = _values.value
+        val target = PresetOps.apply(layout, from, preset)
         _activePreset.value = slot
-        scheduleSave()
+
+        val s = _settings.value
+        if (s.smoothTransition && s.transitionMillis > 0 && target != from) {
+            startTransition(from, target, s.transitionMillis)
+        } else {
+            _values.value = target
+            engine.resendAll(entriesFor(target))
+            scheduleSave()
+        }
+    }
+
+    private fun startTransition(from: Map<String, Int>, to: Map<String, Int>, durationMs: Int) {
+        transitionJob = viewModelScope.launch {
+            val start = SystemClock.elapsedRealtime()
+            while (true) {
+                val t = ((SystemClock.elapsedRealtime() - start) / durationMs.toFloat()).coerceAtMost(1f)
+                applyFrame(PresetTransition.valuesAt(layout, from, to, t))
+                if (t >= 1f) break
+                delay(TRANSITION_FRAME_MS)
+            }
+            // L'état final est garanti côté VST, même si des messages intermédiaires ont été perdus (Wi-Fi).
+            engine.resendAll(entriesFor(to))
+            scheduleSave()
+        }
+    }
+
+    /** Affiche une image de la transition et envoie ce qui a changé depuis l'image précédente. */
+    private fun applyFrame(frame: Map<String, Int>) {
+        val previous = _values.value
+        _values.value = frame
+        for (spec in layout.controls) {
+            val v = frame.getValue(spec.id)
+            if (previous[spec.id] != v) sendControl(spec, v)
+        }
+    }
+
+    private fun cancelTransition() {
+        if (transitionJob?.isActive == true) {
+            transitionJob?.cancel()
+            _activePreset.value = null
+            scheduleSave()
+        }
+        transitionJob = null
     }
 
     // ------------------------------------------------------------------
@@ -212,7 +334,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ------------------------------------------------------------------
-    // Réglages et cycle de vie
+    // Réglages v1.2
+
+    fun setTransportMode(mode: TransportMode) {
+        if (mode == TransportMode.WIFI && !canUseWifi()) return
+        if (mode == _settings.value.transport) return
+        cancelTransition()
+        updateSettings { it.copy(transport = mode) }
+        transport.setMode(mode)
+    }
+
+    /** @return false si l'adresse ou le port sont invalides (rien n'est enregistré). */
+    fun setWifiTarget(host: String, port: String): Boolean {
+        val target = WifiTarget.parse(host, port) ?: return false
+        updateSettings { it.copy(wifiHost = target.host, wifiPort = target.port) }
+        return true
+    }
+
+    fun setReceiveMidi(enabled: Boolean) {
+        updateSettings { it.copy(receiveMidi = enabled) }
+        transport.onMessage = if (enabled) ::onMidiReceived else null
+    }
+
+    fun setSmoothTransition(enabled: Boolean) = updateSettings { it.copy(smoothTransition = enabled) }
+
+    fun setTransitionMillis(millis: Int) {
+        if (millis in Settings.TRANSITION_CHOICES_MS) updateSettings { it.copy(transitionMillis = millis) }
+    }
+
+    fun setSwitchesOnLeft(onLeft: Boolean) = updateSettings { it.copy(switchesOnLeft = onLeft) }
 
     fun setMidiChannel(channel: Int) {
         val safe = channel.coerceIn(1, 16)
@@ -222,8 +372,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun skipOnboarding() = updateSettings { it.copy(onboardingDone = true) }
 
-    /** L'app revient au premier plan : on relance une recherche de port par sécurité. */
+    /** L'app revient au premier plan : on relance une recherche de liaison par sécurité. */
     fun onAppForeground() = transport.rescan()
+
+    // ------------------------------------------------------------------
+    // Sauvegarde et cycle de vie
 
     /** Écriture immédiate (appelée quand l'app quitte le premier plan). */
     fun saveNow() {
@@ -236,20 +389,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         saveJob = viewModelScope.launch {
             delay(500) // on attend que le doigt s'arrête
             val snapshot = SavedState(values = _values.value)
-            withContext(Dispatchers.IO) { stateStore.save(snapshot) }
+            withContext(Dispatchers.IO) {
+                synchronized(stateStore) {
+                    if (isActive) stateStore.save(snapshot)
+                }
+            }
         }
     }
 
     private fun updateSettings(transform: (Settings) -> Settings) {
         val updated = transform(_settings.value)
+        if (updated == _settings.value) return
         _settings.value = updated
         _mapping.value = resolve(updated)
-        engine.resetFilter() // les numéros ont peut-être changé : on repart d'un filtre vierge
+        wifiTransport.setTarget(targetFrom(updated))
+        engine.resetFilter() // numéros, mode ou pair ont peut-être changé : on repart d'un filtre vierge
         settingsStore.save(updated) // fichier minuscule : écriture immédiate, ordre garanti
     }
 
     override fun onCleared() {
+        cancelTransition()
         saveNow()
+        transport.onMessage = null
         transport.stop()
         usbMonitor.stop()
         super.onCleared()

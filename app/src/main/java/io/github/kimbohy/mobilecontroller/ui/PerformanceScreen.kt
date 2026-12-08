@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,10 +47,11 @@ import io.github.kimbohy.mobilecontroller.data.PresetStore
 import io.github.kimbohy.mobilecontroller.model.ControlSpec
 import io.github.kimbohy.mobilecontroller.model.ControlType
 import io.github.kimbohy.mobilecontroller.model.Layout
+import io.github.kimbohy.mobilecontroller.model.TransportMode
 
 /**
  * Écran principal : tout se joue ici, en paysage. Sans état propre → facile à tester.
- * Les paramètres v1.1 (presets, Sync, verrou) ont des valeurs par défaut neutres.
+ * Les paramètres ajoutés depuis la v1.1 ont des valeurs par défaut neutres.
  */
 @Composable
 fun PerformanceScreen(
@@ -65,6 +69,9 @@ fun PerformanceScreen(
     onSavePreset: (Int) -> Unit = {},
     onSync: () -> Unit = {},
     onToggleLock: () -> Unit = {},
+    switchesOnLeft: Boolean = false,
+    transportMode: TransportMode = TransportMode.USB,
+    onControlTouch: (String) -> Unit = {},
 ) {
     val drawbars = layout.controls.filter { it.type == ControlType.DRAWBAR }
     val switches = layout.controls.filter { it.type == ControlType.SWITCH }
@@ -83,17 +90,7 @@ fun PerformanceScreen(
             onOpenSettings = onOpenSettings,
         )
 
-        if (connection is ConnectionState.Waiting) {
-            // F18 : une phrase d'aide précise, jamais un code d'erreur.
-            Text(
-                text = stringResource(R.string.hint_no_port),
-                fontSize = 12.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            )
-        }
+        ConnectionBanner(connection, transportMode)
 
         Row(
             modifier = Modifier
@@ -101,54 +98,77 @@ fun PerformanceScreen(
                 .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Tirettes
-            Row(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                drawbars.forEach { spec ->
-                    Fader(
-                        label = spec.label,
-                        value = values[spec.id] ?: spec.defaultValue(),
-                        knobColor = drawbarColor(spec.color),
-                        onValueChange = { onValueChange(spec.id, it) },
-                        testTag = "fader_${spec.id}",
-                        enabled = !locked,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                }
-            }
+            if (switchesOnLeft) SwitchesBlock(switches, values, locked, onToggle)
+            DrawbarsBlock(drawbars, values, locked, onValueChange, onControlTouch)
+            if (!switchesOnLeft) SwitchesBlock(switches, values, locked, onToggle)
 
-            // Switches Leslie / vibrato / percussion
-            Column(
-                modifier = Modifier.width(132.dp).fillMaxHeight().padding(top = 24.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                switches.forEach { spec ->
-                    val on = (values[spec.id] ?: spec.defaultValue()) >= 64
-                    SwitchButton(
-                        text = switchText(spec, on),
-                        on = on,
-                        onToggle = { onToggle(spec.id) },
-                        testTag = "switch_${spec.id}",
-                        enabled = !locked,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                    )
-                }
-            }
-
-            // Volume
+            // Volume : toujours à droite
             faders.forEach { spec ->
                 Fader(
                     label = spec.label,
                     value = values[spec.id] ?: spec.defaultValue(),
                     knobColor = MaterialTheme.colorScheme.primary,
+                    onTouch = { onControlTouch(spec.id) },
                     onValueChange = { onValueChange(spec.id, it) },
                     testTag = "fader_${spec.id}",
                     enabled = !locked,
                     modifier = Modifier.width(72.dp).fillMaxHeight(),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.DrawbarsBlock(
+    drawbars: List<ControlSpec>,
+    values: Map<String, Int>,
+    locked: Boolean,
+    onValueChange: (String, Int) -> Unit,
+    onControlTouch: (String) -> Unit,
+) {
+    Row(
+        modifier = Modifier.weight(1f).fillMaxHeight(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        drawbars.forEach { spec ->
+            Fader(
+                label = spec.label,
+                value = values[spec.id] ?: spec.defaultValue(),
+                knobColor = drawbarColor(spec.color),
+                onTouch = { onControlTouch(spec.id) },
+                onValueChange = { onValueChange(spec.id, it) },
+                testTag = "fader_${spec.id}",
+                enabled = !locked,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
+    }
+}
+
+/** Colonne Leslie / vibrato / percussion. */
+@Composable
+private fun SwitchesBlock(
+    switches: List<ControlSpec>,
+    values: Map<String, Int>,
+    locked: Boolean,
+    onToggle: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier.width(140.dp).fillMaxHeight().padding(vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        switches.forEach { spec ->
+            val on = (values[spec.id] ?: spec.defaultValue()) >= 64
+            SwitchButton(
+                label = spec.label,
+                stateText = stateLabel(spec.states?.getOrNull(if (on) 1 else 0).orEmpty()),
+                on = on,
+                onToggle = { onToggle(spec.id) },
+                testTag = "switch_${spec.id}",
+                enabled = !locked,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
         }
     }
 }
@@ -173,7 +193,9 @@ private fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ConnectionIndicator(connection, Modifier.weight(1f))
+        // Seulement le point : vert = connecté, orange = en attente, rouge = erreur.
+        ConnectionIndicator(connection, showText = false)
+        Spacer(Modifier.weight(1f))
 
         for (slot in 1..PresetStore.SLOTS) {
             PresetButton(
@@ -206,20 +228,52 @@ private fun TopBar(
 
         LockButton(locked = locked, onToggle = onToggleLock)
 
-        // Icône réglages, discrète, dans le coin.
+        // Réglages : icône discrète, dans le coin.
         val settingsLabel = stringResource(R.string.open_settings)
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(44.dp)
                 .alpha(if (locked) 0.4f else 1f)
                 .testTag("open_settings")
                 .semantics { contentDescription = settingsLabel }
                 .clickable(enabled = !locked, onClick = onOpenSettings),
             contentAlignment = Alignment.Center,
         ) {
-            Text("⚙", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                painter = painterResource(R.drawable.ic_settings),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
+}
+
+/** Phrase d'aide sous la barre : quand on attend une liaison, ou en cas d'erreur. Rien si tout va bien. */
+@Composable
+private fun ConnectionBanner(connection: ConnectionState, transportMode: TransportMode) {
+    val text = when (connection) {
+        is ConnectionState.Connected -> null
+        ConnectionState.Waiting -> stringResource(
+            if (transportMode == TransportMode.WIFI) R.string.hint_wifi_waiting else R.string.hint_no_port,
+        )
+        is ConnectionState.Error -> stringResource(errorRes(connection.reason))
+    }
+    if (text != null) {
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        )
+    }
+}
+
+private fun errorRes(reason: ErrorReason): Int = when (reason) {
+    ErrorReason.NOT_SUPPORTED -> R.string.status_error_unsupported
+    ErrorReason.OPEN_FAILED -> R.string.status_error_open
 }
 
 /** Preset : toucher = rappeler (si l'emplacement est plein), appui long = sauvegarder. */
@@ -269,7 +323,7 @@ private fun PresetButton(
     }
 }
 
-/** Verrou tactile : UNIQUEMENT par appui long (verrouiller comme déverrouiller). */
+/** Verrou tactile : UNIQUEMENT par appui long (verrouiller comme déverrouiller). Vraie icône, plus d'emoji. */
 @Composable
 private fun LockButton(locked: Boolean, onToggle: () -> Unit) {
     val currentToggle by rememberUpdatedState(onToggle)
@@ -289,47 +343,59 @@ private fun LockButton(locked: Boolean, onToggle: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (locked) "🔒" else "🔓", fontSize = 20.sp)
+        Icon(
+            painter = painterResource(if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open),
+            contentDescription = null,
+            tint = if (locked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
-/** Indicateur permanent d'état : point de couleur + texte (F17). */
+/**
+ * Indicateur d'état de la liaison : point de couleur (vert / orange / rouge).
+ * Avec [showText] = false (écran Performance), seulement le point ; le texte reste dans sa description
+ * pour les lecteurs d'écran. Les Réglages montrent point + texte.
+ */
 @Composable
-fun ConnectionIndicator(connection: ConnectionState, modifier: Modifier = Modifier) {
+fun ConnectionIndicator(
+    connection: ConnectionState,
+    modifier: Modifier = Modifier,
+    showText: Boolean = true,
+) {
     val (color, text) = when (connection) {
         is ConnectionState.Connected ->
             Color(0xFF3DDC84) to stringResource(R.string.status_connected, connection.deviceName)
         ConnectionState.Waiting ->
             Color(0xFFFFB300) to stringResource(R.string.status_waiting)
-        is ConnectionState.Error -> Color(0xFFFF5252) to stringResource(
-            when (connection.reason) {
-                ErrorReason.NOT_SUPPORTED -> R.string.status_error_unsupported
-                ErrorReason.OPEN_FAILED -> R.string.status_error_open
-            },
+        is ConnectionState.Error -> Color(0xFFFF5252) to stringResource(errorRes(connection.reason))
+    }
+    if (showText) {
+        Row(
+            modifier = modifier.testTag("connection_indicator"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(12.dp).clip(CircleShape).background(color))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = text,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .testTag("connection_indicator")
+                .semantics { contentDescription = text }
+                .size(14.dp)
+                .clip(CircleShape)
+                .background(color),
         )
     }
-    Row(
-        modifier = modifier.testTag("connection_indicator"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(color))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = text,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-    }
-}
-
-/** « Leslie : Rapide » : le nom du switch + son état traduit selon la langue du système. */
-@Composable
-private fun switchText(spec: ControlSpec, on: Boolean): String {
-    val key = spec.states?.getOrNull(if (on) 1 else 0).orEmpty()
-    return stringResource(R.string.switch_state_format, spec.label, stateLabel(key))
 }
 
 /** Traduit les clés d'état du layout intégré ; un texte libre (layout importé) est affiché tel quel. */

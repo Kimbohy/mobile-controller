@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,11 +33,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kimbohy.mobilecontroller.R
 import io.github.kimbohy.mobilecontroller.core.ValueQuantizer
 
 private val KnobHeight = 56.dp
@@ -64,7 +69,9 @@ fun Fader(
     testTag: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    onTouch: () -> Unit = {},
 ) {
+    val currentOnTouch by rememberUpdatedState(onTouch)
     val currentValue by rememberUpdatedState(value)
     val currentOnChange by rememberUpdatedState(onValueChange)
     var touching by remember { mutableStateOf(false) }
@@ -96,6 +103,7 @@ fun Fader(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         down.consume()
+                        currentOnTouch()
                         touching = true
                         // Mode relatif : on part de la position ACTUELLE de la tirette.
                         var position = ValueQuantizer.toPosition(currentValue)
@@ -157,10 +165,14 @@ fun Fader(
     }
 }
 
-/** Gros bouton à deux états. Lisible par la couleur ET par le texte (« Leslie : rapide »). */
+/**
+ * Gros bouton à deux états. Le nom du switch en petit, son état en gras dessous :
+ * lisible par la couleur ET par le texte, quelle que soit la langue.
+ */
 @Composable
 fun SwitchButton(
-    text: String,
+    label: String,
+    stateText: String,
     on: Boolean,
     onToggle: () -> Unit,
     testTag: String,
@@ -171,6 +183,7 @@ fun SwitchButton(
     val shape = RoundedCornerShape(12.dp)
     val background = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val foreground = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val description = stringResource(R.string.switch_state_format, label, stateText)
 
     Column(
         modifier = modifier
@@ -180,7 +193,7 @@ fun SwitchButton(
             .background(background)
             .border(2.dp, MaterialTheme.colorScheme.outline, shape)
             .testTag(testTag)
-            .semantics { contentDescription = text }
+            .semantics { contentDescription = description }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput // verrouillé : on n'écoute rien
                 awaitEachGesture {
@@ -194,10 +207,22 @@ fun SwitchButton(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = text,
+            text = label,
+            color = foreground.copy(alpha = 0.85f),
+            fontSize = 13.sp,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+        Text(
+            text = stateText,
             color = foreground,
             fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
 }

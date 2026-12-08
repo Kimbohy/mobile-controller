@@ -4,6 +4,14 @@
 
     <uses-feature android:name="android.software.midi" android:required="true" />
 
+    <!-- Wi-Fi (v1.2) : uniquement utilisées si l'utilisateur active le mode Wi-Fi, vers son réseau local. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- Le récepteur USB utilise l'API système avec un émetteur privilégié sur les anciens SDK. -->
+    <permission android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
+    <uses-permission android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

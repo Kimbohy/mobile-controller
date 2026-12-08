@@ -1,6 +1,8 @@
 package io.github.kimbohy.mobilecontroller
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.kimbohy.mobilecontroller.core.LocalNetworkPermission
+import io.github.kimbohy.mobilecontroller.data.MappingEdits
+import io.github.kimbohy.mobilecontroller.model.TransportMode
 import io.github.kimbohy.mobilecontroller.ui.MainViewModel
 import io.github.kimbohy.mobilecontroller.ui.MappingScreen
 import io.github.kimbohy.mobilecontroller.ui.OnboardingScreen
@@ -36,6 +41,21 @@ fun MobileControllerApp(vm: MainViewModel) {
     val activePreset by vm.activePreset.collectAsState()
     val locked by vm.locked.collectAsState()
     var screen by rememberSaveable { mutableStateOf(Screen.PERFORMANCE) }
+    var wifiPermissionDenied by rememberSaveable { mutableStateOf(false) }
+
+    // Android 17 : demande de la permission « réseau local » (seulement si elle est exigée).
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        wifiPermissionDenied = !granted
+        if (granted) vm.setTransportMode(TransportMode.WIFI)
+    }
+    val onTransportChange: (TransportMode) -> Unit = { mode ->
+        if (mode == TransportMode.WIFI && !vm.canUseWifi()) {
+            permissionLauncher.launch(LocalNetworkPermission.NAME)
+        } else {
+            wifiPermissionDenied = false
+            vm.setTransportMode(mode)
+        }
+    }
 
     MobileControllerTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -65,6 +85,7 @@ fun MobileControllerApp(vm: MainViewModel) {
                             onInvertChange = vm::setInvertDrawbars,
                             onReset = vm::resetMapping,
                             onBack = { screen = Screen.SETTINGS },
+                            hasChanges = MappingEdits.hasChanges(settings),
                         )
                     }
 
@@ -78,6 +99,13 @@ fun MobileControllerApp(vm: MainViewModel) {
                             onRescan = vm::onAppForeground,
                             onBack = { screen = Screen.PERFORMANCE },
                             onOpenMapping = { screen = Screen.MAPPING },
+                            onTransportChange = onTransportChange,
+                            onWifiApply = vm::setWifiTarget,
+                            onReceiveChange = vm::setReceiveMidi,
+                            onSmoothChange = vm::setSmoothTransition,
+                            onTransitionMillisChange = vm::setTransitionMillis,
+                            onSwitchesOnLeftChange = vm::setSwitchesOnLeft,
+                            wifiPermissionDenied = wifiPermissionDenied,
                         )
                     }
 
@@ -88,6 +116,7 @@ fun MobileControllerApp(vm: MainViewModel) {
                             values = values,
                             connection = connection,
                             onValueChange = vm::onValueChange,
+                            onControlTouch = vm::onControlTouch,
                             onToggle = vm::onToggle,
                             onOpenSettings = { screen = Screen.SETTINGS },
                             locked = locked,
@@ -97,6 +126,8 @@ fun MobileControllerApp(vm: MainViewModel) {
                             onSavePreset = vm::savePreset,
                             onSync = vm::sync,
                             onToggleLock = vm::toggleLock,
+                            switchesOnLeft = settings.switchesOnLeft,
+                            transportMode = settings.transport,
                         )
                     }
                 }

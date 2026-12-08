@@ -7,6 +7,8 @@ import android.media.midi.MidiDevice
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiInputPort
 import android.media.midi.MidiManager
+import android.media.midi.MidiOutputPort
+import android.media.midi.MidiReceiver
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -16,6 +18,7 @@ import io.github.kimbohy.mobilecontroller.core.MidiTransport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 private const val TAG = "MobileController"
@@ -26,8 +29,9 @@ private const val RETRY_DELAY_MS = 1000L
  *
  * Règle de thread : tout l'état interne est manipulé sur le thread PRINCIPAL.
  * Seule l'écriture sur le port se fait sur le thread "midi-writer".
+ * La réception arrive sur un thread du système et est renvoyée sur le thread principal.
  */
-class UsbMidiTransport(context: Context) : MidiTransport {
+class UsbMidiTransport(context: Context, private val onInputOpened: () -> Unit) : MidiTransport {
 
     private val appContext = context.applicationContext
     private val isDebuggable =
@@ -41,19 +45,47 @@ class UsbMidiTransport(context: Context) : MidiTransport {
         }
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val writer = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "midi-writer")
-    }
+
+    /** Créé à chaque start(), arrêté à chaque stop() : le transport est redémarrable. */
+    private var writer: ExecutorService? = null
 
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Waiting)
     override val state: StateFlow<ConnectionState> = _state.asStateFlow()
 
+    override var onMessage: ((ByteArray) -> Unit)? = null
+        set(value) {
+            field = value
+            if (value == null) closeInput() else openInput()
+        }
+
     // --- état interne : thread principal uniquement ---
     private var started = false
-    private var opening = false
+    private var openingId: Int? = null
+    private var generation = 0L
     private var device: MidiDevice? = null
     private var deviceId = -1
     private var port: MidiInputPort? = null
+    private var outputPort: MidiOutputPort? = null
+
+    private fun openInput() {
+        val current = device ?: return
+        if (onMessage == null || outputPort != null || current.info.outputPortCount == 0) return
+        val out = current.openOutputPort(0) ?: return
+        outputPort = out
+        onInputOpened()
+        out.connect(object : MidiReceiver() {
+            override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
+                val copy = msg.copyOfRange(offset, offset + count)
+                mainHandler.post { if (outputPort === out) onMessage?.invoke(copy) }
+            }
+        })
+    }
+
+    private fun closeInput() {
+        val old = outputPort
+        outputPort = null
+        runCatching { old?.close() }
+    }
 
     private val callback = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(info: MidiDeviceInfo) {
@@ -61,7 +93,7 @@ class UsbMidiTransport(context: Context) : MidiTransport {
         }
 
         override fun onDeviceRemoved(info: MidiDeviceInfo) {
-            if (info.id == deviceId) {
+            if (info.id == deviceId || info.id == openingId) {
                 Log.i(TAG, "USB MIDI disconnected")
                 disconnect()
             }
@@ -77,6 +109,7 @@ class UsbMidiTransport(context: Context) : MidiTransport {
         }
         if (started) return
         started = true
+        writer = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "midi-writer") }
         manager.registerDeviceCallback(callback, mainHandler)
         tryConnect()
     }
@@ -85,9 +118,10 @@ class UsbMidiTransport(context: Context) : MidiTransport {
         if (!started) return
         started = false
         midiManager?.unregisterDeviceCallback(callback)
-        mainHandler.removeCallbacksAndMessages(null)
         disconnect()
-        writer.shutdown()
+        writer?.shutdownNow()
+        writer = null
+        _state.value = ConnectionState.Waiting
     }
 
     override fun rescan() {
@@ -104,9 +138,10 @@ class UsbMidiTransport(context: Context) : MidiTransport {
     /** Non bloquant : met le message en file, le thread "midi-writer" l'écrit. */
     override fun send(message: ByteArray): Boolean {
         val currentPort = port ?: return false
+        val executor = writer ?: return false
         val enqueuedAt = System.nanoTime()
         try {
-            writer.execute {
+            executor.execute {
                 try {
                     currentPort.send(message, 0, message.size)
                     if (isDebuggable) {
@@ -127,27 +162,28 @@ class UsbMidiTransport(context: Context) : MidiTransport {
 
     private fun tryConnect() {
         val manager = midiManager ?: return
-        if (!started || opening || port != null) return
+        if (!started || openingId != null || port != null) return
 
         val info = pickDevice(manager)
         if (info == null) {
             _state.value = ConnectionState.Waiting
             return
         }
-        opening = true
+        openingId = info.id
+        val request = ++generation
         manager.openDevice(
             info,
-            MidiManager.OnDeviceOpenedListener { opened -> onDeviceOpened(info, opened) },
+            MidiManager.OnDeviceOpenedListener { opened -> onDeviceOpened(info, opened, request) },
             mainHandler,
         )
     }
 
-    private fun onDeviceOpened(info: MidiDeviceInfo, opened: MidiDevice?) {
-        opening = false
-        if (!started) {
+    private fun onDeviceOpened(info: MidiDeviceInfo, opened: MidiDevice?, request: Long) {
+        if (!started || request != generation) {
             runCatching { opened?.close() }
             return
         }
+        openingId = null
         val newPort = opened?.openInputPort(0)
         if (opened == null || newPort == null) {
             runCatching { opened?.close() }
@@ -159,7 +195,8 @@ class UsbMidiTransport(context: Context) : MidiTransport {
         device = opened
         deviceId = info.id
         port = newPort
-        Log.i(TAG, "USB MIDI connected: ${nameOf(info)}")
+        openInput()
+        Log.i(TAG, "USB MIDI connected: ${nameOf(info)} (reception ${if (info.outputPortCount > 0) "available" else "unavailable"})")
         _state.value = ConnectionState.Connected(nameOf(info))
     }
 
@@ -172,6 +209,9 @@ class UsbMidiTransport(context: Context) : MidiTransport {
 
     private fun disconnect() {
         val oldPort = port
+        generation++
+        openingId = null
+        closeInput()
         val oldDevice = device
         port = null
         device = null

@@ -4,7 +4,7 @@
 
     <!-- Connection indicator -->
     <string name="status_connected">Connected: %1$s</string>
-    <string name="status_waiting">Waiting for USB MIDI…</string>
+    <string name="status_waiting">Waiting for MIDI…</string>
     <string name="status_error_open">Could not open the MIDI port</string>
     <string name="status_error_unsupported">This phone has no MIDI support</string>
     <string name="hint_no_port">No MIDI port found: plug in a USB data cable (not a charge-only one), then choose “MIDI” in the USB notification.</string>
@@ -50,6 +50,23 @@
     <string name="mapping_profile">Profile</string>
     <string name="mapping_invert">Invert drawbars (value 0 = loudest)</string>
     <string name="mapping_controls">Control numbers (CC)</string>
-    <string name="mapping_reset">Back to the profile</string>
+    <string name="mapping_reset">Discard my changes</string>
     <string name="mapping_sync_hint">After changing the mapping, press Sync on the main screen to resend all values.</string>
+    <!-- v1.2 -->
+    <string name="hint_wifi_waiting">Waiting for the Wi-Fi bridge: check the address in Settings and start the bridge on the computer.</string>
+    <string name="settings_transport">Connection mode</string>
+    <string name="transport_usb">USB</string>
+    <string name="transport_wifi">Wi-Fi</string>
+    <string name="wifi_host">Computer address (IP)</string>
+    <string name="wifi_port">Port</string>
+    <string name="wifi_apply">Apply</string>
+    <string name="wifi_invalid">Invalid address or port</string>
+    <string name="wifi_help">Start the bridge on the computer (see bridge/README.md), then enter its IP address. The phone and the computer must be on the same network.</string>
+    <string name="wifi_permission_denied">Wi-Fi mode needs the local network permission. Allow it in the Android settings of this app.</string>
+    <string name="settings_behavior">Behavior</string>
+    <string name="settings_receive">Follow the synth (MIDI input)</string>
+    <string name="settings_receive_hint">Controls move when the synth sends the same CC numbers on the same channel.</string>
+    <string name="settings_smooth">Smooth transition between presets</string>
+    <string name="settings_smooth_duration">Duration</string>
+    <string name="settings_switches_left">Leslie / Vibrato / Percussion on the left of the drawbars</string>
 </resources>

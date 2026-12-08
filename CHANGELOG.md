@@ -2,7 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions sémantiques.
 
-## [Non publié]
+## [Non publié] — 1.2.0
+
+### Ajouté
+
+- Connexion Wi-Fi optionnelle via un pont UDP/MIDI pour ordinateur, avec détection de perte de liaison et reconnexion.
+- Réception des CC du synthé en USB et en Wi-Fi, avec filtrage du canal, application du mapping et protection anti-écho.
+- Transitions de preset interruptibles de 250 ms, 500 ms ou 1 s.
+- Position gauche ou droite des boutons Leslie, Vibrato et Percussion.
+- Icône d’application adaptative, monochrome et compatible avec les anciens lanceurs.
+
+### Modifié
+
+- En performance, l’état connecté est indiqué par un point. Le nom du périphérique reste visible dans les réglages.
+- Verrou, réglages et retour utilisent des icônes vectorielles. Les boutons à deux états affichent leur nom et leur état sur deux lignes.
+- La recherche est désactivée quand la liaison est établie. « Annuler mes modifications » rétablit le profil actif et se désactive une fois les modifications annulées.
+- Le mode USB reste le mode initial. Le Wi-Fi utilise les permissions Internet et réseau local, et les réglages et presets existants sont conservés.
 
 ## [1.1.0] — 2026-12-13
 
